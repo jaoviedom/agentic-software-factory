@@ -29,7 +29,7 @@ Cuando el servidor **MCP de Figma** (`figma_figma`) esté disponible, úsalo com
    - Traduce fielmente los tokens y cada bloque visual de Figma a **componentes nativos del stack elegido en `/init`** (manteniendo los props/variantes correspondientes a `normal`, `loading`, `error`, `empty`).
 2. **De Idea/Prototipo → Figma (cuando se co-crea el diseño desde cero o se sincronizan cambios):**
    - **Skills obligatorias previas:** Carga **`figma-use`** antes de cualquier llamada a `use_figma`, **`figma-generate-design`** para ensamblar pantallas/vistas completas desde código o descripción, **`figma-generate-library`** si se crean tokens/componentes reutilizables con variantes, y **`figma-create-new-file`** antes de llamar a `create_new_file`.
-   - Crea o actualiza el frame y los componentes del prototipo en Figma (incluyendo los estados principales de la pantalla) de modo que el diseño en Figma y los componentes generados en el repositorio se mantengan alineados.
+   - Crea o actualiza el frame y los componentes del prototipo en Figma (incluyendo los estados principales de la pantalla como frames o variantes separadas, **sin incluir la barra `PlaygroundBar` en Figma**) de modo que el diseño en Figma y los componentes generados en el repositorio se mantengan alineados.
    - Si aplica, sugiere mapear los componentes creados con **`figma-code-connect`** una vez que el prototipo sea validado.
 3. **Fidelidad sin sobreingeniería:**
    - Extrae colores, tipografías y radios directamente de las variables/tokens de Figma sin hardcodear valores arbitrarios ni inventar pantallas que no estén en el alcance acordado.
@@ -65,8 +65,8 @@ Todo prototipo visual debe construirse mediante **componentes reutilizables nati
    - Separa la pantalla en componentes cohesivos con props/parámetros claros (ej. encabezado, barra de búsqueda, tarjeta de ítem, panel lateral, diálogo/modal, estados de carga/error/vacío).
    - Evita duplicar marcado repetido (listas de tarjetas, skeletons, filas de tablas): renderiza a partir de datos *mock* locales iterando sobre el componente.
    - Mantén los componentes desacoplados de la lógica de negocio y de llamadas reales a API/BD (reciben datos y callbacks por props/parámetros), de modo que luego puedan evolucionar directamente al código productivo en `/pair` o `/factory`.
-3. **Barra de Playground Superior (`PlaygroundBar`):**
-   - Componente dedicado (fácil de retirar o desactivar en producción) fijado en la parte superior del prototipo.
+3. **Barra de Playground Superior (`PlaygroundBar`) — Solo en Código (No en Figma):**
+   - Componente dedicado exclusivamente en el código del prototipo (fácil de retirar o desactivar en producción) fijado en la parte superior del prototipo; **no debe crearse ni incluirse en los diseños o frames de Figma**.
    - Permite alternar interactivamente al menos los 4 estados obligatorios:
      - `normal`: vista funcional con datos realistas simulados.
      - `loading`: esqueletos (*skeletons*) o indicadores de carga coherentes con el layout.
@@ -91,4 +91,6 @@ Todo prototipo visual debe construirse mediante **componentes reutilizables nati
 - **Prohibido escribir HTML plano monolítico** cuando el stack de `/init` usa un framework de componentes o plantillas.
 - **No inventar requerimientos ni crear modelos/BD:** Los datos viven en *mocks* locales del prototipo; la persistencia y reglas de negocio se construyen después con TDD en `/pair` o `/factory`.
 - **No crear `DESIGN.md` prematuramente:** Consolida `DESIGN.md` cuando el primer flujo visual esté validado y aprobado.
+- **Prohibido incluir `PlaygroundBar` en Figma:** La barra de Playground existe únicamente en el código del prototipo para alternar estados en vivo; nunca debe diseñarse ni enviarse a frames o componentes de Figma.
+- **Reutilizar siempre los componentes creados:** Al codificar cualquier pantalla o flujo (tanto en el prototipo como luego en `/pair` o `/factory`), usar siempre los componentes creados en el catálogo del proyecto en lugar de reescribir HTML crudo o duplicar piezas de UI.
 - **No hacer commits autónomos.**
