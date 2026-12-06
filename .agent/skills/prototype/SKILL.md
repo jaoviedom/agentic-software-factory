@@ -55,11 +55,17 @@ Todo prototipo visual debe construirse mediante **componentes reutilizables nati
 
 ## Anatomía Obligatoria de Cada Prototipo
 
-1. **Descomposición en Componentes Reales (Reutilizables en Producción):**
+1. **Catálogo Base Obligatorio de Componentes UI:**
+   Cuando se creen los componentes del proyecto o prototipo, se deben crear como componentes nativos reutilizables del stack los siguientes elementos base:
+   - **Acciones y Formularios:** Botones (`Button`), `Input`, `Textarea`, Filtros (`Filters`), Selectores y Listas desplegables (`Select` / `Dropdown`), Controles de selección (`Checkbox`, `Radio`, `Toggle`).
+   - **Navegación y Estructura:** `Navbar`, `Footer`, `Sidebar`, `Breadcrumbs`, `Cards`, Acordeones (`Accordion`) y Pestañas (`Tabs`).
+   - **Datos y Visualización:** Tablas de datos (`Data Tables` — estructuras para mostrar información tabular con paginación, filtros y ordenamiento), Avatares (`Avatar`), `Badges` e insignias.
+   - **Feedback, Superposiciones y Estados:** `Alert`, `Popup` / Popover, Modales (`Modal` / `<dialog>` nativo en web), Indicadores de carga (`Skeletons` y `Spinners`), y Estados vacíos (`Empty States`).
+2. **Descomposición en Componentes Reales (Reutilizables en Producción):**
    - Separa la pantalla en componentes cohesivos con props/parámetros claros (ej. encabezado, barra de búsqueda, tarjeta de ítem, panel lateral, diálogo/modal, estados de carga/error/vacío).
    - Evita duplicar marcado repetido (listas de tarjetas, skeletons, filas de tablas): renderiza a partir de datos *mock* locales iterando sobre el componente.
    - Mantén los componentes desacoplados de la lógica de negocio y de llamadas reales a API/BD (reciben datos y callbacks por props/parámetros), de modo que luego puedan evolucionar directamente al código productivo en `/pair` o `/factory`.
-2. **Barra de Playground Superior (`PlaygroundBar`):**
+3. **Barra de Playground Superior (`PlaygroundBar`):**
    - Componente dedicado (fácil de retirar o desactivar en producción) fijado en la parte superior del prototipo.
    - Permite alternar interactivamente al menos los 4 estados obligatorios:
      - `normal`: vista funcional con datos realistas simulados.
@@ -67,9 +73,9 @@ Todo prototipo visual debe construirse mediante **componentes reutilizables nati
      - `error`: mensaje claro de error con acción de recuperación (*Reintentar*).
      - `empty`: estado vacío accionable con llamada a la acción (*CTA*).
    - Si la pantalla tiene roles distintos (ej. `Admin` vs `Vendedor`) o estados adicionales relevantes (ej. *offline*, *sin permisos*), agrega controles en la misma barra.
-3. **Interactividad Real de UI sin Backend:**
+4. **Interactividad Real de UI sin Backend:**
    - Modales/diálogos (preferiblemente `<dialog>` nativo en web), filtros locales, agregar/quitar elementos en estado local y validaciones visuales deben responder a clics para validar la experiencia de punta a punta.
-4. **Accesibilidad y Calidad Visual:**
+5. **Accesibilidad y Calidad Visual:**
    - Contraste WCAG 2.1 AA, foco visible por teclado, etiquetas `<label>` asociadas a inputs, `tabular-nums` para cifras monetarias o contadores y diseño responsivo.
 
 ## Flujo de Conversación

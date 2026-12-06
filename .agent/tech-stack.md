@@ -39,6 +39,7 @@
 ### Si el proyecto tiene Web UI:
 - **Prototipado con MCP de Figma y Componentes (`/prototype`):**
   - Todo prototipo visual debe apoyarse en el **MCP de Figma** (lectura de diseños, tokens, variantes y Code Connect o creación/sincronización de frames) y construirse siempre mediante **componentes nativos reutilizables del stack** (ej. React `.tsx`, Vue `.vue`, Svelte `.svelte`, Astro `.astro`, Django partials/components) desacoplados con datos *mock* y una barra `PlaygroundBar` para alternar estados (`normal`, `loading`, `error`, `empty`), nunca en HTML plano monolítico.
+  - **Catálogo Base Obligatorio al Crear Componentes:** Cuando se creen los componentes UI del proyecto, deben incluirse: botones, `input`, `textarea`, filtros, selectores y listas desplegables, controles de selección (`checkbox`, `radio`, `toggle`), `alert`, `popup`, `badges`, `Navbar`, `footer`, `sidebar`, `Breadcrumbs`, `Cards`, tablas de datos (`Data Tables` con paginación, filtros y ordenamiento), acordeones y pestañas, avatares e insignias, modales, indicadores de carga (`Skeletons` & `Spinners`) y estados vacíos (`Empty States`).
 - **Diseño y Coherencia Visual (`impeccable` + `DESIGN.md`):**
   - Apoyar todo trabajo de interfaz visual en la skill **`impeccable`** (`.agent/skills/impeccable/`) y en los tokens y reglas de `DESIGN.md`.
   - Si el usuario define una referencia visual (ej. [https://designeer.xyz](https://designeer.xyz) u otra guía), inspeccionar su estructura, tipografía y paleta para generar o mantener `DESIGN.md` en la raíz del proyecto.

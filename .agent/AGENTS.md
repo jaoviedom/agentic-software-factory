@@ -33,6 +33,11 @@
   - Los componentes del prototipo reciben datos simulados (*mocks*) y callbacks por props/parámetros (sin lógica de negocio ni BD todavía), para que puedan evolucionar directamente al código productivo en `/pair` o `/factory`.
   - Solo si aún no existe un framework UI configurado, usar **Web Components nativos** (`customElements.define`) en `docs/prototypes/<vista>.html` como fallback (ver `docs/prototypes/ejemplo-playground.html`).
 - **Proyectos con Web UI:**
+  - **Catálogo Base Obligatorio de Componentes UI:** Cuando se creen los componentes de interfaz (en `/prototype`, `/pair` o `/factory`), se debe incluir la creación de la librería/catálogo base completo con componentes nativos reutilizables del stack:
+    - **Acciones y Formularios:** Botones (`Button`), `Input`, `Textarea`, Filtros (`Filters`), Selectores y Listas desplegables (`Select` / `Dropdown`), Controles de selección (`Checkbox`, `Radio`, `Toggle`).
+    - **Navegación y Estructura:** `Navbar`, `Footer`, `Sidebar`, `Breadcrumbs`, `Cards`, Acordeones (`Accordion`) y Pestañas (`Tabs`).
+    - **Datos y Visualización:** Tablas de datos (`Data Table` — estructuras para mostrar información tabular con paginación, filtros y ordenamiento), Avatares (`Avatar`), `Badges` e insignias.
+    - **Feedback, Superposiciones y Estados:** `Alert`, `Popup` / Popover, Modales (`Modal` / `<dialog>`), Indicadores de carga (`Skeleton` y `Spinner`), y Estados vacíos (`Empty State`).
   - **Barra de Playground en Prototipos (`PlaygroundBar`):** Todo prototipo visual interactivo debe incluir un componente de barra superior de controles/playground para alternar entre sus diferentes vistas y estados (`normal`, `loading`, `error`, `empty`, etc.).
   - **Estándares Web Modernos y Diseño:** Al diseñar componentes web interactivos (modales, diálogos, popovers, formularios, tablas responsivas), consultar primero `modern-web-guidance` para asegurar el uso de primitivas web nativas y accesibles, y apoyarse en `impeccable` + `DESIGN.md` para coherencia visual.
 - **Proyectos Mobile / Desktop / CLI / API:**
