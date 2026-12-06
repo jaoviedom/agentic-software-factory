@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prototipo de Referencia (Basado en Componentes) - ASF Playground</title>
+  <!--
+    NOTA DE REFERENCIA Agentic Software Factory (ASF) (/prototype):
+    En proyectos calibrados con /init, la skill /prototype genera SIEMPRE componentes
+    nativos del stack elegido (React .tsx, Vue .vue, Svelte, Astro, Django partials,
+    Flutter widgets, etc.).
+    Este archivo sirve como ejemplo agnóstico de fallback (sin build step) usando
+    Web Components nativos (Custom Elements) para demostrar la misma arquitectura
+    modular: <asf-playground-bar>, <pos-product-card>, <pos-product-skeleton>,
+    <pos-state-feedback>, <pos-ticket-panel> y <pos-product-modal>.
+  -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col font-sans text-slate-800 antialiased">
+
+  <!-- COMPONENTE 1: BARRA DE PLAYGROUND SUPERIOR -->
+  <asf-playground-bar active-state="normal"></asf-playground-bar>
+
+  <!-- CONTENIDO PRINCIPAL: PUNTO DE VENTA (DEMO MODULAR) -->
+  <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Panel Izquierdo: Catálogo de Productos -->
+    <main class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">Punto de Venta (Caja 01)</h1>
+          <p class="text-xs text-slate-500">Selecciona o busca productos para agregar al arqueo de venta</p>
+        </div>
+        <button id="btn-open-modal" type="button" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+          <span>+ Agregar Personalizado</span>
+        </button>
+      </div>
+
+      <!-- Buscador -->
+      <div class="relative mb-6">
+        <label for="catalog-search" class="sr-only">Buscar por código de barra o nombre</label>
+        <input id="catalog-search" type="search" placeholder="Buscar por código de barra o nombre..." class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+      </div>
+
+      <!-- 1. ESTADO NORMAL: Grid compuesto por <pos-product-card> -->
+      <section id="state-normal" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Catálogo de productos"></section>
+
+      <!-- 2. ESTADO CARGANDO: Grid compuesto por <pos-product-skeleton> -->
+      <section id="state-loading" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Cargando catálogo">
+        <pos-product-skeleton></pos-product-skeleton>
+        <pos-product-skeleton></pos-product-skeleton>
+        <pos-product-skeleton></pos-product-skeleton>
+      </section>
+
+      <!-- 3. ESTADO ERROR: Componente <pos-state-feedback variant="error"> -->
+      <section id="state-error" class="hidden" aria-label="Error de sincronización">
+        <pos-state-feedback
+          variant="error"
+          title="Error de sincronización con la caja"
+          description="No se pudo cargar el catálogo de productos debido a un fallo en el servicio central."
+          action-label="Reintentar conexión"
+          action-event="pos:retry">
+        </pos-state-feedback>
+      </section>
+
+      <!-- 4. ESTADO VACÍO: Componente <pos-state-feedback variant="empty"> -->
+      <section id="state-empty" class="hidden" aria-label="Catálogo vacío">
+        <pos-state-feedback
+          variant="empty"
+          title="No hay productos registrados"
+          description="Tu inventario se encuentra actualmente sin artículos disponibles para la venta."
+          action-label="Registrar primer producto"
+          action-event="pos:open-modal">
+        </pos-state-feedback>
+      </section>
+    </main>
+
+    <!-- COMPONENTE 5: PANEL DE TICKET LATERAL -->
+    <pos-ticket-panel></pos-ticket-panel>
+  </div>
+
+  <!-- COMPONENTE 6: MODAL ACCESIBLE CON <dialog> (MODERN WEB GUIDANCE) -->
+  <pos-product-modal></pos-product-modal>
+
+  <!-- ======================================================== -->
+  <!-- DEFINICIÓN DE COMPONENTES (WEB COMPONENTS NATIVOS)       -->
+  <!-- ======================================================== -->
+  <script>
+    const formatCOP = (amount) => `$ ${Number(amount).toLocaleString('es-CO')}`;
+
+    // 1. Componente PlaygroundBar
+    class AsfPlaygroundBar extends HTMLElement {
+      static get observedAttributes() { return ['active-state']; }
+
+      connectedCallback() { this.render(); }
+      attributeChangedCallback() { this.render(); }
+
+      render() {
+        const active = this.getAttribute('active-state') || 'normal';
+        const states = [
+          { id: 'normal', label: 'Normal', activeClass: 'bg-indigo-600 text-white', idleClass: 'bg-slate-800 text-slate-300' },
+          { id: 'loading', label: 'Cargando (Skeleton)', activeClass: 'bg-indigo-600 text-white', idleClass: 'bg-slate-800 text-slate-300' },
+          { id: 'error', label: 'Error Servidor', activeClass: 'bg-rose-600 text-white', idleClass: 'bg-slate-800 text-rose-300' },
+          { id: 'empty', label: 'Estado Vacío', activeClass: 'bg-indigo-600 text-white', idleClass: 'bg-slate-800 text-slate-300' },
+        ];
+
+        this.innerHTML = `
+          <header class="bg-slate-900 text-white px-4 py-2 flex flex-wrap items-center justify-between border-b border-slate-700 text-xs shadow-md z-50 sticky top-0">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-400 text-slate-950 uppercase tracking-wider">Playground ASF</span>
+              <span class="text-slate-400">| Controles de Estado de Pantalla:</span>
+            </div>
+            <div class="flex items-center gap-1.5 sm:gap-2 mt-1 sm:mt-0" role="group" aria-label="Estados del prototipo">
+              ${states.map((s) => `
+                <button
+                  type="button"
+                  data-state="${s.id}"
+                  aria-pressed="${active === s.id}"
+                  class="px-2.5 py-1 rounded font-medium transition hover:opacity-90 ${active === s.id ? s.activeClass : s.idleClass}">
+                  ${s.label}
+                </button>
+              `).join('')}
+            </div>
+          </header>
+        `;
+
+        this.querySelectorAll('button[data-state]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextState = btn.dataset.state;
+            this.setAttribute('active-state', nextState);
+            this.dispatchEvent(new CustomEvent('playground:state-change', {
+              bubbles: true,
+              detail: { state: nextState },
+            }));
+          });
+        });
+      }
+    }
+
+    // 2. Componente Tarjeta de Producto
+    class PosProductCard extends HTMLElement {
+      set product(item) {
+        this._product = item;
+        this.render();
+      }
+
+      render() {
+        const p = this._product;
+        if (!p) return;
+        this.innerHTML = `
+          <article class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-indigo-300 transition flex flex-col justify-between h-full">
+            <div>
+              <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">${p.category}</span>
+              <h3 class="font-medium text-slate-900 text-sm mt-0.5">${p.name}</h3>
+              <p class="font-mono tabular-nums text-slate-900 font-bold text-base mt-2">${formatCOP(p.price)}</p>
+            </div>
+            <button type="button" class="mt-3 w-full py-1.5 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 rounded-lg text-xs font-semibold transition">
+              Agregar a la cuenta
+            </button>
+          </article>
+        `;
+        this.querySelector('button').addEventListener('click', () => {
+          this.dispatchEvent(new CustomEvent('pos:add-to-ticket', {
+            bubbles: true,
+            detail: p,
+          }));
+        });
+      }
+    }
+
+    // 3. Componente Skeleton de Tarjeta
+    class PosProductSkeleton extends HTMLElement {
+      connectedCallback() {
+        this.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm animate-pulse space-y-3" aria-hidden="true">
+            <div class="h-3 bg-slate-200 rounded w-1/3"></div>
+            <div class="h-4 bg-slate-200 rounded w-3/4"></div>
+            <div class="h-6 bg-slate-200 rounded w-1/2"></div>
+            <div class="h-8 bg-slate-200 rounded w-full mt-2"></div>
+          </div>
+        `;
+      }
+    }
+
+    // 4. Componente Estado Error / Vacío
+    class PosStateFeedback extends HTMLElement {
+      connectedCallback() {
+        const isError = this.getAttribute('variant') === 'error';
+        const title = this.getAttribute('title') || '';
+        const description = this.getAttribute('description') || '';
+        const actionLabel = this.getAttribute('action-label') || '';
+        const actionEvent = this.getAttribute('action-event') || '';
+
+        const wrapperClass = isError
+          ? 'bg-rose-50 border border-rose-200 rounded-xl p-6 text-center max-w-md mx-auto my-12'
+          : 'bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center max-w-md mx-auto my-12';
+        const iconWrapClass = isError
+          ? 'w-10 h-10 bg-rose-100 text-rose-600'
+          : 'w-12 h-12 bg-slate-100 text-slate-400';
+        const iconPath = isError
+          ? 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'
+          : 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4';
+        const btnClass = isError
+          ? 'bg-rose-600 hover:bg-rose-700 text-white'
+          : 'bg-slate-900 hover:bg-slate-800 text-white';
+
+        this.innerHTML = `
+          <div class="${wrapperClass}" role="${isError ? 'alert' : 'status'}">
+            <div class="${iconWrapClass} rounded-full flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${iconPath}"></path>
+              </svg>
+            </div>
+            <h3 class="font-bold ${isError ? 'text-rose-900' : 'text-slate-800'} text-sm">${title}</h3>
+            <p class="text-xs ${isError ? 'text-rose-700' : 'text-slate-500'} mt-1">${description}</p>
+            <button type="button" class="mt-4 px-3 py-1.5 ${btnClass} rounded-lg text-xs font-semibold transition">${actionLabel}</button>
+          </div>
+        `;
+
+        this.querySelector('button').addEventListener('click', () => {
+          if (actionEvent) {
+            this.dispatchEvent(new CustomEvent(actionEvent, { bubbles: true }));
+          }
+        });
+      }
+    }
+
+    // 5. Componente Panel de Ticket
+    class PosTicketPanel extends HTMLElement {
+      set items(list) {
+        this._items = list;
+        this.render();
+      }
+
+      render() {
+        const items = this._items || [];
+        const total = items.reduce((acc, item) => acc + item.price * item.qty, 0);
+
+        this.innerHTML = `
+          <aside class="w-full md:w-80 h-full bg-white border-t md:border-t-0 md:border-l border-slate-200 p-4 flex flex-col justify-between shadow-sm">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">Ticket Activo</h2>
+              <div class="space-y-3 mt-3 text-xs">
+                ${items.map((item) => `
+                  <div class="flex justify-between items-center">
+                    <div>
+                      <p class="font-medium text-slate-800">${item.qty}x ${item.name}</p>
+                      <span class="text-slate-400 text-[10px]">#${item.sku}</span>
+                    </div>
+                    <span class="font-mono tabular-nums font-semibold text-slate-700">${formatCOP(item.price * item.qty)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="border-t border-slate-100 pt-3 mt-4 space-y-2">
+              <div class="flex justify-between text-xs text-slate-500">
+                <span>Subtotal:</span>
+                <span class="font-mono tabular-nums">${formatCOP(total)}</span>
+              </div>
+              <div class="flex justify-between text-sm font-bold text-slate-900">
+                <span>Total a Pagar:</span>
+                <span class="font-mono tabular-nums text-indigo-600 text-base">${formatCOP(total)}</span>
+              </div>
+              <button type="button" class="w-full mt-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                Cobrar en Caja
+              </button>
+            </div>
+          </aside>
+        `;
+      }
+    }
+
+    // 6. Componente Modal con <dialog> nativo
+    class PosProductModal extends HTMLElement {
+      connectedCallback() {
+        this.innerHTML = `
+          <dialog class="rounded-2xl p-0 shadow-2xl border border-slate-200 max-w-sm w-full mx-auto my-auto backdrop:bg-slate-950/40">
+            <div class="p-6">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-base text-slate-900">Agregar Producto Rápido</h3>
+                <button type="button" data-close aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+              </div>
+              <form class="space-y-3">
+                <div>
+                  <label for="p-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre</label>
+                  <input type="text" id="p-name" name="name" required class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600">
+                </div>
+                <div>
+                  <label for="p-price" class="block text-xs font-semibold text-slate-700 mb-1">Precio ($)</label>
+                  <input type="number" id="p-price" name="price" inputmode="numeric" min="1" required class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-mono tabular-nums focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                  <button type="button" data-close class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold">Cancelar</button>
+                  <button type="submit" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold">Guardar</button>
+                </div>
+              </form>
+            </div>
+          </dialog>
+        `;
+
+        this.dialog = this.querySelector('dialog');
+        this.form = this.querySelector('form');
+
+        this.querySelectorAll('[data-close]').forEach((btn) => {
+          btn.addEventListener('click', () => this.close());
+        });
+        this.dialog.addEventListener('click', (e) => {
+          if (e.target === this.dialog) this.close();
+        });
+        this.form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const data = new FormData(this.form);
+          this.dispatchEvent(new CustomEvent('pos:create-product', {
+            bubbles: true,
+            detail: {
+              sku: String(Math.floor(1000 + Math.random() * 9000)),
+              category: 'Personalizado',
+              name: String(data.get('name')).trim(),
+              price: Number(data.get('price')),
+            },
+          }));
+          this.form.reset();
+          this.close();
+        });
+      }
+
+      open() { this.dialog.showModal(); }
+      close() { this.dialog.close(); }
+    }
+
+    customElements.define('asf-playground-bar', AsfPlaygroundBar);
+    customElements.define('pos-product-card', PosProductCard);
+    customElements.define('pos-product-skeleton', PosProductSkeleton);
+    customElements.define('pos-state-feedback', PosStateFeedback);
+    customElements.define('pos-ticket-panel', PosTicketPanel);
+    customElements.define('pos-product-modal', PosProductModal);
+
+    // ========================================================
+    // ESTADO MOCK Y COMPOSICIÓN DEL PROTOTIPO
+    // ========================================================
+    const mockProducts = [
+      { sku: '0021', category: 'Abarrotes', name: 'Arroz Premium 1kg', price: 4200 },
+      { sku: '0045', category: 'Lácteos', name: 'Leche Entera 1L', price: 3500 },
+      { sku: '0078', category: 'Bebidas', name: 'Agua Mineral 600ml', price: 1800 },
+    ];
+
+    const mockTicket = [
+      { sku: '0021', name: 'Arroz Premium 1kg', price: 4200, qty: 1 },
+      { sku: '0045', name: 'Leche Entera 1L', price: 3500, qty: 2 },
+    ];
+
+    const catalogEl = document.getElementById('state-normal');
+    const ticketEl = document.querySelector('pos-ticket-panel');
+    const modalEl = document.querySelector('pos-product-modal');
+    const playgroundBar = document.querySelector('asf-playground-bar');
+    const searchInput = document.getElementById('catalog-search');
+
+    function renderCatalog(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const filtered = mockProducts.filter((p) =>
+        p.name.toLowerCase().includes(q) || p.sku.includes(q)
+      );
+      catalogEl.innerHTML = '';
+      filtered.forEach((product) => {
+        const card = document.createElement('pos-product-card');
+        card.product = product;
+        catalogEl.appendChild(card);
+      });
+    }
+
+    function setViewState(state) {
+      ['normal', 'loading', 'error', 'empty'].forEach((s) => {
+        document.getElementById(`state-${s}`).classList.toggle('hidden', s !== state);
+      });
+      playgroundBar.setAttribute('active-state', state);
+    }
+
+    // Eventos de los componentes
+    document.addEventListener('playground:state-change', (e) => setViewState(e.detail.state));
+    document.addEventListener('pos:retry', () => setViewState('normal'));
+    document.addEventListener('pos:open-modal', () => modalEl.open());
+    document.getElementById('btn-open-modal').addEventListener('click', () => modalEl.open());
+
+    document.addEventListener('pos:add-to-ticket', (e) => {
+      const p = e.detail;
+      const existing = mockTicket.find((item) => item.sku === p.sku);
+      if (existing) existing.qty += 1;
+      else mockTicket.push({ sku: p.sku, name: p.name, price: p.price, qty: 1 });
+      ticketEl.items = [...mockTicket];
+    });
+
+    document.addEventListener('pos:create-product', (e) => {
+      mockProducts.push(e.detail);
+      renderCatalog(searchInput.value);
+      setViewState('normal');
+    });
+
+    searchInput.addEventListener('input', (e) => renderCatalog(e.target.value));
+
+    // Render inicial
+    renderCatalog();
+    ticketEl.items = mockTicket;
+  </script>
+</body>
+</html>
